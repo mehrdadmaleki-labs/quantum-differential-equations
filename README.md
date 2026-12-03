@@ -18,11 +18,13 @@ in physics, engineering, finance and scientific computing.
 
 A general dynamical system can be represented as
 
-$$
+
+```math
 \frac{d\mathbf{x}(t)}{dt}
 = f(\mathbf{x}(t),t),
 \qquad \mathbf{x}(0)=\mathbf{x}_0.
-$$
+```
+
 
 Solving such systems becomes computationally challenging when
 they are high-dimensional, nonlinear, stiff or stochastic.
@@ -43,35 +45,45 @@ The fundamental research question of this project is:
 
 Consider a classical linear dynamical system:
 
-$$
+
+```math
 \frac{d\mathbf{x}(t)}{dt}=A\mathbf{x}(t).
-$$
+```
+
 
 For a time-independent matrix $A$, its analytical solution is
 
-$$
+
+```math
 \mathbf{x}(t)=e^{At}\mathbf{x}_0.
-$$
+```
+
 
 In contrast, a closed quantum system evolves according to the
 Schrödinger equation (using units where $\hbar=1$):
 
-$$
+
+```math
 i\frac{d}{dt}|\psi(t)\rangle=H|\psi(t)\rangle.
-$$
+```
+
 
 For a time-independent Hermitian Hamiltonian $H$:
 
-$$
+
+```math
 |\psi(t)\rangle=e^{-iHt}|\psi(0)\rangle.
-$$
+```
+
 
 The fundamental difference is that quantum evolution is unitary:
 
-$$
+
+```math
 U(t)=e^{-iHt},
 \qquad U^\dagger U=I.
-$$
+```
+
 
 However, classical evolution $e^{At}$ is generally not unitary.
 
@@ -200,34 +212,42 @@ which assumptions it is computationally advantageous.
 
 Consider a nonlinear differential equation:
 
-$$
+
+```math
 \frac{d\mathbf{x}}{dt}=f(\mathbf{x}).
-$$
+```
+
 
 A possible quantum solution pipeline involves lifting the
 nonlinear system into a higher-dimensional linear system,
 where the mathematical structure permits such a transformation.
 
-$$
+
+```math
 \frac{d\mathbf{y}}{dt}=\mathcal{A}\mathbf{y}.
-$$
+```
+
 
 After suitable truncation and discretisation:
 
-$$
+
+```math
 \frac{d\mathbf{y}_N}{dt}=A_N\mathbf{y}_N.
-$$
+```
+
 
 The resulting finite-dimensional operator can then be encoded
 within a larger unitary operator through block-encoding:
 
-$$
+
+```math
 (\langle 0^a|\otimes I)
 U
 (|0^a\rangle\otimes I)
 =
 \frac{A_N}{\alpha},
-$$
+```
+
 
 where $a$ is the number of ancillary qubits and $\alpha$ is
 a normalisation factor.
