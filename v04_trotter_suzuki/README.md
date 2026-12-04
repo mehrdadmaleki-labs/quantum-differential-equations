@@ -180,7 +180,10 @@ r\geq\max\left(1,\left\lceil\frac{t^2\|[A,B]\|_2}{2\epsilon}\right\rceil\right).
 For multiple terms the same argument, applied recursively to a sum of Hermitian operators, gives
 
 ```math
-\|U_1(t,r)-U(t)\|_2\leq\frac{t^2}{2r}\sum_{j<k}\|[H_j,H_k]\|_2.
+\|U_1(t,r)-U(t)\|_2
+\leq
+\frac{t^2}{2r}
+\sum_{j\lt k}\|[H_j,H_k]\|_2.
 ```
 
 This explains why commuting groups and local interaction structure can improve simulation costs.
