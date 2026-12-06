@@ -101,6 +101,40 @@ def first_order_bound(terms, t, reps):
     return float(t*t*total/(2*reps))
 
 
+def second_order_bound(terms, t, reps):
+    """Rigorous Strang splitting error bound for ordered Hermitian Pauli terms.
+
+    For two terms A, B, the bound is
+        |t|^3 / reps^2 * (
+            ||[A,[A,B]]||_2 / 24 + ||[B,[A,B]]||_2 / 12).
+
+    For multiple terms, the schedule recursively splits A = H_j
+    from B = sum of all subsequent terms. Each local error is added
+    using unitarity, then accumulated over reps time slices.
+    Dictionary insertion order must match the product formula schedule.
+    """
+    validate_terms(terms)
+    if not isinstance(reps, int) or isinstance(reps, bool) or reps < 1:
+        raise ValueError('reps must be a positive integer')
+
+    matrices = [float(np.real(c)) * pauli_string(p)
+                for p, c in terms.items()]
+
+    # Start with the innermost Hamiltonian and work outwards.
+    # The innermost single-term evolution is exact.
+    B = matrices[-1].copy()
+    constant = 0.0
+    for A in reversed(matrices[:-1]):
+        C = commutator(A, B)
+        constant += (
+            np.linalg.norm(commutator(A, C), 2) / 24
+            + np.linalg.norm(commutator(B, C), 2) / 12
+        )
+        B = A + B
+
+    return float(abs(t)**3 * constant / reps**2)
+
+
 def gate_cost(schedule):
     """Unoptimised V03 parity circuits, all-to-all connectivity."""
     counts = dict(rotations=0, cx=0, basis_gates=0, global_phases=0)

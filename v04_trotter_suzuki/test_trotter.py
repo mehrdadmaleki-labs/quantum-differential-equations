@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from main import (X,Y,Z,I,commutator,hamiltonian,pauli_evolution,exact_evolution,
-                  step_schedule,evolution_schedule,product_formula,operator_error,first_order_bound,gate_cost,EXAMPLES)
+                  step_schedule,evolution_schedule,product_formula,operator_error,first_order_bound,second_order_bound,gate_cost,EXAMPLES)
 
 T=EXAMPLES['single_qubit']
 
@@ -45,6 +45,47 @@ def test_first_order_bound():
     for terms in EXAMPLES.values():
         for r in (1,4,16):
             assert operator_error(product_formula(terms,1.,r),exact_evolution(terms,1.)) <= first_order_bound(terms,1.,r)+1e-12
+
+
+@pytest.mark.parametrize('terms', [
+    EXAMPLES['single_qubit'],
+    EXAMPLES['two_qubit'],
+    {'X': .7, 'Y': -.2, 'Z': .4},
+    {'IZ': -.3, 'XX': .8, 'ZI': .6},  # Different splitting order
+])
+@pytest.mark.parametrize('t', [-1.0, 0.0, 0.4, 1.0, 2.0])
+@pytest.mark.parametrize('reps', [1, 4, 16])
+def test_second_order_bound(terms, t, reps):
+    U = exact_evolution(terms, t)
+    U2 = product_formula(terms, t, reps, order=2)
+    error = operator_error(U2, U)
+    bound = second_order_bound(terms, t, reps)
+    assert error <= bound + 1e-12
+
+
+def test_second_order_bound_known_constant():
+    # The local Z fields commute, so the three-term bound reduces
+    # to the two-term bound with A = 0.8 XX and B = 0.6 ZI - 0.3 IZ.
+    terms = EXAMPLES['two_qubit']
+    assert second_order_bound(terms, 1.0, 1) == pytest.approx(0.312)
+    assert second_order_bound(terms, 1.0, 6) == pytest.approx(0.312 / 36)
+    assert second_order_bound(terms, 1.0, 6) <= 0.01
+
+
+@pytest.mark.parametrize('terms', [
+    {'X': .7},
+    {'XX': .7, 'ZZ': .3, 'II': .2},
+])
+def test_second_order_bound_exact_cases(terms):
+    assert second_order_bound(terms, 1.0, 4) == pytest.approx(0.0)
+    assert operator_error(product_formula(terms, 1.0, 4, order=2),
+                          exact_evolution(terms, 1.0)) < 1e-12
+
+
+@pytest.mark.parametrize('reps', [0, -1, 1.5, True])
+def test_second_order_bound_invalid_reps(reps):
+    with pytest.raises(ValueError):
+        second_order_bound(T, 1.0, reps)
 
 
 @pytest.mark.parametrize('order',[2,4,6])
