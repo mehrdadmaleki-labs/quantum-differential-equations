@@ -2544,125 +2544,1561 @@ E(r)=\|U_{\mathrm{approx}}-U\|_2=\max_{\|\psi\|=1}\|(U_{\mathrm{approx}}-U)|\psi
 
 ## 6. Second-order Suzuki / Strang splitting
 
-The first-order approximation is asymmetric. Can we remove its leading error without simply increasing $r$?
+### 6.1. Motivation and construction
 
-Split the evolution under $A$ into two half steps, placing $B$ between them:
-
-```math
-\boxed{S_2(\delta)=e^{-i\delta A/2}e^{-i\delta B}e^{-i\delta A/2}.}
-```
-
-![Second-order symmetric quantum circuit](diagrams/strang_circuit.svg)
-
-### 6.1 Why symmetry improves accuracy
-
-Write $M=-i\delta A$ and $N=-i\delta B$. Expanding the first two factors,
+Recall from Section 4 that the first-order splitting
 
 ```math
-e^{M/2}e^N=I+M/2+N+M^2/8+MN/2+N^2/2+O(\delta^3).
+S_1(\delta)=e^{-i\delta B}e^{-i\delta A}
 ```
 
-Multiplying by the final $e^{M/2}$ yields
+introduces a local approximation error
 
 ```math
-e^{M/2}e^Ne^{M/2}=I+M+N+\frac{M^2+MN+NM+N^2}{2}+O(\delta^3).
+S_1(\delta)-e^{-i\delta(A+B)}
+=
+\frac{\delta^2}{2}[A,B]+O(\delta^3).
 ```
 
-These terms agree with $e^{M+N}$ up to second order. Thus the local error is $O(\delta^3)$.
+Can we reorganise the elementary evolution operators
+so that the quadratic error term disappears?
 
-A deeper explanation is time-reversal symmetry:
+The idea is to construct a symmetric approximation
+by splitting the evolution under $A$ into two half steps:
 
 ```math
-S_2(-\delta)=S_2(\delta)^{-1}.
+\boxed{
+S_2(\delta)
+=
+e^{-i\delta A/2}
+e^{-i\delta B}
+e^{-i\delta A/2}.
+}
 ```
 
-Near zero the logarithm is consequently an odd power series in $\delta$. There can be no quadratic term in that logarithm. Its leading corrections involve nested commutators such as $[A,[A,B]]$ and $[B,[A,B]]$.
+This is called Strang splitting, or the second-order
+Suzuki product formula.
 
-### 6.2 Global error
-
-Repeating $r$ symmetric steps gives
+For a total evolution time $t$, define
 
 ```math
-U_2(t,r)=S_2(t/r)^r,\qquad
-\|U_2(t,r)-U(t)\|_2=O(t^3/r^2).
+\delta=\frac{t}{r}.
 ```
 
-The constant depends on the Hamiltonian; this is asymptotic scaling, not a numerical error certificate.
-
-For $m$ terms, use half steps of terms $1$ through $m-1$, a full step of term $m$, then the half steps in reverse order. This palindromic schedule preserves the same symmetry.
-
-### 6.3 Gate cancellation between slices
-
-At adjacent symmetric slices, the two identical half rotations can be merged into one full rotation:
+The exact and approximate full evolution operators are
 
 ```math
-e^{-i\delta A/2}e^{-i\delta A/2}=e^{-i\delta A}.
+U(t)=e^{-it(A+B)},
+\qquad
+U_2(t,r)=S_2(\delta)^r.
 ```
 
-![Merging neighbouring half steps](diagrams/merge_half_steps.svg)
+Our objective is to show that $U_2(t,r)$ converges
+faster than the first-order approximation $U_1(t,r)$.
 
-The provided code deliberately does not merge them, making the raw product formula and gate counts easy to inspect. Optimising the circuit can reduce the actual counts.
+#### Quantum circuit
+
+```text
+              One symmetric time slice
+
+       ┌─────────────────────────────────────┐
+|ψ⟩ ───[ A(δ/2) ]────[ B(δ) ]────[ A(δ/2) ]────
+       └─────────────────────────────────────┘
+                       Repeat r times
+```
+
+Here, the blocks represent Hamiltonian evolution operators:
+
+```math
+A(s)=e^{-isA},
+\qquad
+B(s)=e^{-isB}.
+```
+
+The total simulated duration for each Hamiltonian
+within one slice is still $\delta$.
+
+---
+
+### 6.2. Why does the quadratic error disappear?
+
+To simplify notation, define
+
+```math
+M=-i\delta A,
+\qquad
+N=-i\delta B.
+```
+
+Both $M$ and $N$ are of order $O(\delta)$.
+
+The exact single-slice evolution is
+
+```math
+V(\delta)=e^{M+N}.
+```
+
+The second-order approximation is
+
+```math
+S_2(\delta)=e^{M/2}e^Ne^{M/2}.
+```
+
+Using Taylor expansions,
+
+```math
+e^{M/2}
+=
+I+\frac{M}{2}+\frac{M^2}{8}+O(\delta^3),
+```
+
+```math
+e^N
+=
+I+N+\frac{N^2}{2}+O(\delta^3).
+```
+
+Multiplying the first two factors gives
+
+```math
+\begin{aligned}
+e^{M/2}e^N
+={}&I+\frac{M}{2}+N\\
+&+\frac{M^2}{8}
++\frac{MN}{2}
++\frac{N^2}{2}
++O(\delta^3).
+\end{aligned}
+```
+
+Multiplying by the final factor $e^{M/2}$,
+
+```math
+\begin{aligned}
+S_2(\delta)
+={}&I+M+N\\
+&+\left(
+\frac18+\frac14+\frac18
+\right)M^2\\
+&+\frac{MN}{2}
++\frac{NM}{2}
++\frac{N^2}{2}
++O(\delta^3).
+\end{aligned}
+```
+
+Therefore,
+
+```math
+\begin{aligned}
+S_2(\delta)
+&=
+I+M+N\\
+&\quad+
+\frac{M^2+MN+NM+N^2}{2}
++O(\delta^3)\\
+&=
+I+(M+N)+\frac{(M+N)^2}{2}
++O(\delta^3).
+\end{aligned}
+```
+
+On the other hand,
+
+```math
+e^{M+N}
+=
+I+(M+N)+\frac{(M+N)^2}{2}
++O(\delta^3).
+```
+
+Thus,
+
+```math
+\boxed{
+S_2(\delta)-V(\delta)=O(\delta^3).
+}
+```
+
+Unlike the first-order formula, both mixed products
+$MN$ and $NM$ appear with the correct coefficients.
+
+The quadratic commutator error has disappeared.
+
+| Method | Single-slice error |
+|--------|--------------------|
+| First-order Lie–Trotter | $O(\delta^2)$ |
+| Second-order Strang | $O(\delta^3)$ |
+
+---
+
+### 6.3. A deeper explanation: time-reversal symmetry
+
+The Strang formula satisfies
+
+```math
+\begin{aligned}
+S_2(-\delta)
+&=
+e^{i\delta A/2}
+e^{i\delta B}
+e^{i\delta A/2}\\
+&=S_2(\delta)^{-1}.
+\end{aligned}
+```
+
+This follows from the identity
+
+```math
+(PQR)^{-1}=R^{-1}Q^{-1}P^{-1}
+```
+
+and the symmetric structure of the splitting.
+
+Define, for sufficiently small $\delta$,
+
+```math
+L(\delta)=\log S_2(\delta).
+```
+
+We use the analytic matrix logarithm near the identity.
+
+Since
+
+```math
+S_2(-\delta)=S_2(\delta)^{-1},
+```
+
+we obtain
+
+```math
+L(-\delta)=-L(\delta).
+```
+
+Therefore, $L$ is an odd function of $\delta$.
+
+Suppose its Taylor expansion is
+
+```math
+L(\delta)
+=
+\delta C_1+\delta^2C_2+
+\delta^3C_3+\delta^4C_4+\cdots.
+```
+
+Substituting $-\delta$ and comparing coefficients gives
+
+```math
+C_2=C_4=C_6=\cdots=0.
+```
+
+Since the linear term must agree with the exact evolution,
+
+```math
+C_1=-i(A+B).
+```
+
+Consequently,
+
+```math
+\boxed{
+\log S_2(\delta)
+=
+-i\delta(A+B)+\delta^3C_3+O(\delta^5).
+}
+```
+
+Using the Baker–Campbell–Hausdorff expansion, the cubic
+coefficient is
+
+```math
+C_3=
+-\frac{i}{24}[A,[A,B]]
+-\frac{i}{12}[B,[A,B]].
+```
+
+Thus, the leading error depends on nested commutators.
+
+Symmetry eliminates even powers in the logarithm,
+not necessarily in the operator itself.
+
+This distinction is important when constructing
+higher-order Suzuki formulas.
+
+```mermaid
+flowchart TD
+    A["Symmetric operator splitting"]
+    A --> B["Time-reversal symmetry"]
+    B --> C["Logarithm is an odd function"]
+    C --> D["Even-order logarithmic terms vanish"]
+    D --> E["Leading local error is cubic"]
+```
+
+---
+
+### 6.4. Rigorous local error bound
+
+The Taylor expansion establishes the asymptotic order.
+However, as in Section 4, we also want a rigorous
+commutator-based error estimate.
+
+For Hermitian matrices $A$ and $B$, we will prove
+
+```math
+\boxed{
+\|S_2(\delta)-V(\delta)\|_2
+\leq
+|\delta|^3
+\left(
+\frac{\|[A,[A,B]]\|_2}{24}
++
+\frac{\|[B,[A,B]]\|_2}{12}
+\right).
+}
+```
+
+#### Step A — Differentiate the approximate evolution
+
+Define the skew-Hermitian generators
+
+```math
+X=-iA,\qquad Y=-iB.
+```
+
+For an intermediate time $s\geq 0$, let
+
+```math
+W(s)=e^{sX/2}e^{sY}e^{sX/2},
+```
+
+```math
+V(s)=e^{s(X+Y)}.
+```
+
+The exact evolution satisfies
+
+```math
+V'(s)=(X+Y)V(s).
+```
+
+Differentiating $W(s)$ using the product rule gives
+
+```math
+W'(s)=G(s)W(s),
+```
+
+where
+
+```math
+\begin{aligned}
+G(s)
+={}&\frac{X}{2}
++e^{sX/2}Ye^{-sX/2}\\
+&+\frac12
+e^{sX/2}e^{sY}Xe^{-sY}e^{-sX/2}.
+\end{aligned}
+```
+
+As in the first-order proof, define the generator difference
+
+```math
+\Delta(s)=G(s)-(X+Y).
+```
+
+Conjugating by the unitary operator $e^{-sX/2}$ gives
+
+```math
+\begin{aligned}
+e^{-sX/2}\Delta(s)e^{sX/2}
+={}&Y-e^{-sX/2}Ye^{sX/2}\\
+&+\frac12
+\left(e^{sY}Xe^{-sY}-X\right).
+\end{aligned}
+```
+
+This representation makes the cancellation of the
+first-order generator error easier to identify.
+
+#### Step B — Estimate the generator difference
+
+For any skew-Hermitian matrix $K$, define
+
+```math
+F(s)=e^{sK}Me^{-sK}.
+```
+
+Differentiating twice,
+
+```math
+F'(s)=e^{sK}[K,M]e^{-sK},
+```
+
+```math
+F''(s)=e^{sK}[K,[K,M]]e^{-sK}.
+```
+
+Taylor's formula with integral remainder gives
+
+```math
+F(s)=M+s[K,M]+R(s),
+```
+
+where, by unitarity,
+
+```math
+\|R(s)\|_2
+\leq
+\frac{s^2}{2}\|[K,[K,M]]\|_2.
+```
+
+Apply this identity to the two conjugated operators
+appearing in the generator difference:
+
+```math
+e^{-sX/2}Ye^{sX/2}
+=
+Y-\frac{s}{2}[X,Y]+R_1(s),
+```
+
+```math
+e^{sY}Xe^{-sY}
+=
+X+s[Y,X]+R_2(s),
+```
+
+with
+
+```math
+\|R_1(s)\|_2
+\leq
+\frac{s^2}{8}\|[X,[X,Y]]\|_2,
+```
+
+```math
+\|R_2(s)\|_2
+\leq
+\frac{s^2}{2}\|[Y,[Y,X]]\|_2.
+```
+
+Substituting into the generator difference,
+
+```math
+\begin{aligned}
+e^{-sX/2}\Delta(s)e^{sX/2}
+={}&\frac{s}{2}[X,Y]\\
+&+\frac{s}{2}[Y,X]\\
+&-R_1(s)+\frac12R_2(s).
+\end{aligned}
+```
+
+Since
+
+```math
+[X,Y]+[Y,X]=0,
+```
+
+the linear terms cancel exactly.
+
+Using unitary invariance of the spectral norm,
+
+```math
+\boxed{
+\|\Delta(s)\|_2
+\leq
+\frac{s^2}{8}\|[A,[A,B]]\|_2
++
+\frac{s^2}{4}\|[B,[A,B]]\|_2.
+}
+```
+
+This is the crucial difference from the first-order method:
+the generator error is quadratic rather than linear.
+
+#### Step C — Apply variation of constants
+
+Define the local error
+
+```math
+E(s)=W(s)-V(s).
+```
+
+Its differential equation is
+
+```math
+E'(s)=(X+Y)E(s)+\Delta(s)W(s),
+\qquad E(0)=0.
+```
+
+Using variation of constants,
+
+```math
+E(s)=
+\int_0^s
+e^{(s-\tau)(X+Y)}
+\Delta(\tau)W(\tau)\,d\tau.
+```
+
+Both evolution operators are unitary. Therefore,
+
+```math
+\|E(s)\|_2
+\leq
+\int_0^s\|\Delta(\tau)\|_2\,d\tau.
+```
+
+Substituting the generator bound and integrating,
+
+```math
+\begin{aligned}
+\|E(s)\|_2
+\leq{}&
+\frac{s^3}{24}\|[A,[A,B]]\|_2\\
+&+
+\frac{s^3}{12}\|[B,[A,B]]\|_2.
+\end{aligned}
+```
+
+Setting $s=\delta$ proves the desired local bound
+for nonnegative time steps.
+
+Negative time steps follow by replacing $A,B$ with $-A,-B$.
+
+Define the Hamiltonian-dependent constant
+
+```math
+K_2=
+\frac{\|[A,[A,B]]\|_2}{24}
++
+\frac{\|[B,[A,B]]\|_2}{12}.
+```
+
+The rigorous local error bound is therefore
+
+```math
+\boxed{
+\|S_2(\delta)-V(\delta)\|_2
+\leq K_2|\delta|^3.
+}
+```
+
+---
+
+### 6.5. Global error and computational cost
+
+Recall that
+
+```math
+U_2(t,r)=S_2(\delta)^r,
+\qquad
+U(t)=V(\delta)^r.
+```
+
+Using the noncommutative telescoping identity
+established in Section 4,
+
+```math
+\|U_2(t,r)-U(t)\|_2
+\leq
+r\|S_2(\delta)-V(\delta)\|_2.
+```
+
+Substituting the local error bound,
+
+```math
+\begin{aligned}
+\|U_2(t,r)-U(t)\|_2
+&\leq rK_2|\delta|^3\\
+&=rK_2\left|\frac{t}{r}\right|^3\\
+&=\frac{K_2|t|^3}{r^2}.
+\end{aligned}
+```
+
+Therefore,
+
+```math
+\boxed{
+\|U_2(t,r)-U(t)\|_2
+\leq
+\frac{K_2|t|^3}{r^2}.
+}
+```
+
+To guarantee an error at most $\epsilon$, it is sufficient
+to choose
+
+```math
+\boxed{
+r=
+\max\left(
+1,
+\left\lceil
+\sqrt{\frac{K_2|t|^3}{\epsilon}}
+\right\rceil
+\right).
+}
+```
+
+For fixed Hamiltonians and evolution time, the sufficient
+number of slices scales as
+
+```math
+r=O(\epsilon^{-1/2}).
+```
+
+Compare this with first-order splitting:
+
+| Property | First order | Second order |
+|----------|-------------|--------------|
+| Local error | $O(\delta^2)$ | $O(\delta^3)$ |
+| Global error | $O(t^2/r)$ | $O(\lvert t\rvert^3/r^2)$ |
+| Exponentials per slice | 2 | 3 |
+| Sufficient slices | $O(\epsilon^{-1})$ | $O(\epsilon^{-1/2})$ |
+
+The second-order formula performs more work per slice,
+but generally requires fewer slices for high accuracy.
+
+---
+
+### 6.6. Gate cancellation between adjacent slices
+
+Consider two consecutive Strang steps:
+
+```math
+S_2(\delta)^2
+=
+e^{-i\delta A/2}
+e^{-i\delta B}
+e^{-i\delta A/2}
+e^{-i\delta A/2}
+e^{-i\delta B}
+e^{-i\delta A/2}.
+```
+
+The neighbouring half steps are generated by the
+same Hamiltonian and can therefore be combined exactly:
+
+```math
+e^{-i\delta A/2}e^{-i\delta A/2}
+=
+e^{-i\delta A}.
+```
+
+```text
+Before optimisation:
+
+──[ A/2 ]──[ B ]──[ A/2 ]──[ A/2 ]──[ B ]──[ A/2 ]──
+                       └─────────────┘
+                              ↓
+After optimisation:
+
+──[ A/2 ]──[ B ]──────[ A ]─────────[ B ]──[ A/2 ]──
+```
+
+All blocks above are understood to use step size $\delta$.
+
+For $r$ slices:
+
+- Before merging: $3r$ elementary exponentials.
+- After merging: $2r+1$ elementary exponentials.
+
+These are exponential counts, not necessarily native
+hardware gate counts.
+
+---
+
+### 6.7. Generalisation to multiple Hamiltonian terms
+
+For
+
+```math
+H=\sum_{j=1}^{m}H_j,
+```
+
+the symmetric splitting is
+
+```math
+\begin{aligned}
+S_2(\delta)
+={}&e^{-i\delta H_1/2}
+\cdots
+e^{-i\delta H_{m-1}/2}\\
+&\times e^{-i\delta H_m}\\
+&\times e^{-i\delta H_{m-1}/2}
+\cdots
+e^{-i\delta H_1/2}.
+\end{aligned}
+```
+
+The sequence is palindromic:
+
+```text
+H₁/2 → H₂/2 → ... → Hₘ → ... → H₂/2 → H₁/2
+```
+
+It preserves time-reversal symmetry and agrees with the
+exact evolution through first order.
+
+Its logarithm therefore satisfies
+
+```math
+\log S_2(\delta)=-i\delta H+O(\delta^3).
+```
+
+Consequently, its local error is cubic and its global
+error is second order.
+
+Each unoptimised slice requires $2m-1$ elementary
+Hamiltonian exponentials.
+
+---
 
 ## 7. Fourth-order Suzuki formula
 
-To obtain an even higher order, compose five second-order steps with carefully selected time coefficients:
+### 7.1. Motivation
+
+The second-order formula satisfies
 
 ```math
-S_4(\delta)=S_2(p\delta)^2 S_2((1-4p)\delta) S_2(p\delta)^2.
+\log S_2(\delta)
+=
+\delta L+\delta^3C_3+O(\delta^5),
 ```
 
-Let the leading local logarithmic error of $S_2$ be $\delta^3 C_3$. The five substeps must satisfy two conditions:
+where
 
 ```math
-4p+(1-4p)=1,\qquad 4p^3+(1-4p)^3=0.
+L=-i(A+B).
 ```
 
-The first preserves the total simulated time; the second cancels the leading cubic error. Solving gives
+The natural question is whether we can construct a
+composition of second-order steps that cancels the
+cubic error term.
+
+Suzuki's construction uses five symmetric substeps:
 
 ```math
-\boxed{p=\frac{1}{4-4^{1/3}}\approx0.41449077.}
+\boxed{
+S_4(\delta)
+=
+S_2(p\delta)^2
+S_2(q\delta)
+S_2(p\delta)^2.
+}
 ```
 
-The middle duration is negative:
+Here, $p$ and $q$ are coefficients to be determined.
+
+```text
+            One fourth-order time slice
+
+──[ S₂(pδ) ]──[ S₂(pδ) ]──[ S₂(qδ) ]──[ S₂(pδ) ]──[ S₂(pδ) ]──
+```
+
+---
+
+### 7.2. Deriving the coefficients
+
+For a scaled time step $c\delta$,
 
 ```math
-1-4p\approx-0.65796309.
+\log S_2(c\delta)
+=
+c\delta L+c^3\delta^3C_3+O(\delta^5).
 ```
 
-![Fourth-order five-stage Suzuki composition](diagrams/suzuki_fourth_order.svg)
+When composing the five substeps, the linear terms add.
 
-Negative time is implementable here because unitary gates are reversible: reverse the rotation angle. This argument does not automatically generalise to irreversible dissipative dynamics.
+The leading linear operators are all multiples of $L$,
+so their mutual commutators vanish.
 
-Symmetry eliminates even powers in the logarithm, so after cancelling the cubic term the leading local error is fifth order. Repeating slices gives
+Commutators involving $L$ and the cubic correction
+appear no earlier than fourth order.
+
+Thus, through third order, the BCH expansion gives
 
 ```math
-\|U_4(t,r)-U(t)\|_2=O(t^5/r^4).
+\begin{aligned}
+\log S_4(\delta)
+={}&(4p+q)\delta L\\
+&+(4p^3+q^3)\delta^3C_3\\
+&+O(\delta^4).
+\end{aligned}
 ```
 
-The recursive Suzuki construction extends this to order $2k$ for $k\geq2$:
+We require two conditions.
+
+**Condition 1 — Preserve the total simulated time**
 
 ```math
-S_{2k}(\delta)=S_{2k-2}(p_k\delta)^2 S_{2k-2}((1-4p_k)\delta) S_{2k-2}(p_k\delta)^2,
-\qquad p_k=\frac{1}{4-4^{1/(2k-1)}}.
+4p+q=1.
 ```
 
-Higher order is not always preferable: the number of elementary exponentials increases rapidly with the order.
+**Condition 2 — Eliminate the cubic error**
+
+```math
+4p^3+q^3=0.
+```
+
+From the second condition,
+
+```math
+q^3=-4p^3.
+```
+
+Taking the real cube root,
+
+```math
+q=-4^{1/3}p.
+```
+
+Substituting into the first condition,
+
+```math
+4p-4^{1/3}p=1.
+```
+
+Therefore,
+
+```math
+\boxed{
+p=\frac{1}{4-4^{1/3}}
+\approx 0.41449077.
+}
+```
+
+The middle coefficient is
+
+```math
+\boxed{
+q=1-4p
+\approx -0.65796309.
+}
+```
+
+Consequently,
+
+```math
+\boxed{
+S_4(\delta)
+=
+S_2(p\delta)^2
+S_2((1-4p)\delta)
+S_2(p\delta)^2.
+}
+```
+
+### 7.3. Why is the method fourth order?
+
+After choosing these coefficients, we have
+
+```math
+\log S_4(\delta)
+=
+\delta L+O(\delta^4).
+```
+
+However, the composition is symmetric:
+
+```math
+S_4(-\delta)=S_4(\delta)^{-1}.
+```
+
+As established for Strang splitting, its logarithm
+contains only odd powers of $\delta$.
+
+Therefore, the fourth-order term must also vanish:
+
+```math
+\boxed{
+\log S_4(\delta)
+=
+\delta L+O(\delta^5).
+}
+```
+
+Exponentiating,
+
+```math
+S_4(\delta)
+=
+e^{\delta L}+O(\delta^5).
+```
+
+Hence, the local approximation error is fifth order:
+
+```math
+\boxed{
+\|S_4(\delta)-V(\delta)\|_2
+=
+O(\delta^5).
+}
+```
+
+Define the full approximate evolution
+
+```math
+U_4(t,r)=S_4(t/r)^r.
+```
+
+Using the same telescoping argument as before,
+
+```math
+\begin{aligned}
+\|U_4(t,r)-U(t)\|_2
+&\leq
+r\|S_4(\delta)-V(\delta)\|_2\\
+&=O(r|\delta|^5)\\
+&=O\left(\frac{|t|^5}{r^4}\right).
+\end{aligned}
+```
+
+Therefore,
+
+```math
+\boxed{
+\|U_4(t,r)-U(t)\|_2
+=
+O\left(\frac{|t|^5}{r^4}\right).
+}
+```
+
+The method is called fourth order because its global
+error decreases as the fourth power of the step size.
+
+For fixed Hamiltonians and evolution time, the sufficient
+asymptotic number of slices scales as
+
+```math
+r=O(\epsilon^{-1/4}).
+```
+
+This is an asymptotic estimate. Unlike the explicit
+second-order bound derived above, it does not provide
+a numerical error certificate without an error constant.
+
+---
+
+### 7.4. Why is negative time necessary here?
+
+The coefficients satisfy
+
+```math
+4p^3+q^3=0.
+```
+
+If all nonzero coefficients were positive,
+their cubes could not sum to zero.
+
+Therefore, this construction requires a negative substep.
+
+```text
+Substep     Simulated duration
+
+  1          +0.41449 δ   ──────────→
+  2          +0.41449 δ   ──────────→
+  3          -0.65796 δ   ←────────────────
+  4          +0.41449 δ   ──────────→
+  5          +0.41449 δ   ──────────→
+
+             Total duration = δ
+```
+
+For unitary evolution, negative time is straightforward:
+
+```math
+e^{-i(-s)H}
+=
+e^{isH}
+=
+\left(e^{-isH}\right)^\dagger.
+```
+
+For example,
+
+```math
+R_Z(-\theta)=R_Z(\theta)^\dagger.
+```
+
+We simply reverse the rotation angle.
+
+However, this does not automatically generalise to
+dissipative differential equations.
+
+For the heat equation studied in V02, the evolution
+operator is a contractive semigroup.
+
+In infinite dimensions, backward heat evolution is
+not a bounded operator on the entire state space.
+Even after finite-dimensional discretisation, backward
+diffusion can strongly amplify numerical errors.
+
+This illustrates an important distinction between
+unitary Hamiltonian simulation and dissipative dynamics.
+
+---
+
+### 7.5. Recursive higher-order Suzuki formulas
+
+The same construction can be applied recursively.
+
+Suppose the symmetric formula of order $2k-2$ satisfies
+
+```math
+\log S_{2k-2}(\delta)
+=
+\delta L
++\delta^{2k-1}C_{2k-1}
++O(\delta^{2k+1}).
+```
+
+Define
+
+```math
+\begin{aligned}
+S_{2k}(\delta)
+={}&S_{2k-2}(p_k\delta)^2\\
+&\times S_{2k-2}((1-4p_k)\delta)\\
+&\times S_{2k-2}(p_k\delta)^2.
+\end{aligned}
+```
+
+Preserving the total time and cancelling the leading
+error requires
+
+```math
+4p_k+q_k=1,
+```
+
+```math
+4p_k^{2k-1}+q_k^{2k-1}=0.
+```
+
+Solving these equations gives
+
+```math
+\boxed{
+p_k=
+\frac{1}{4-4^{1/(2k-1)}}.
+}
+```
+
+By symmetry, the next even-order logarithmic term
+also vanishes.
+
+Consequently,
+
+```math
+\boxed{
+\|U_{2k}(t,r)-U(t)\|_2
+=
+O\left(
+\frac{|t|^{2k+1}}{r^{2k}}
+\right).
+}
+```
+
+Here,
+
+```math
+U_{2k}(t,r)=S_{2k}(t/r)^r.
+```
+
+Each recursive level multiplies the number of
+second-order building blocks by five.
+
+```mermaid
+flowchart TD
+    S2["S₂: order 2"]
+    S2 --> S4["S₄: 5 copies of S₂"]
+    S4 --> S6["S₆: 25 copies of S₂"]
+    S6 --> S8["S₈: 125 copies of S₂"]
+```
+
+For a Hamiltonian containing two terms:
+
+| Formula | Local error | Global error | Raw exponentials per slice |
+|---------|-------------|--------------|----------------------------:|
+| $S_1$ | $O(\delta^2)$ | $O(r^{-1})$ | 2 |
+| $S_2$ | $O(\delta^3)$ | $O(r^{-2})$ | 3 |
+| $S_4$ | $O(\delta^5)$ | $O(r^{-4})$ | 15 |
+| $S_6$ | $O(\delta^7)$ | $O(r^{-6})$ | 75 |
+| $S_8$ | $O(\delta^9)$ | $O(r^{-8})$ | 375 |
+
+The global error scalings assume fixed evolution time
+and fixed Hamiltonians.
+
+Higher-order formulas reduce discretisation errors,
+but increase the cost of each time slice.
+
+The optimal order therefore depends on the desired
+accuracy, Hamiltonian structure and implementation cost.
+
+---
 
 ## 8. Two-qubit example: interactions and local fields
 
-Consider a two-site transverse-field-style Hamiltonian:
+### 8.1. Hamiltonian decomposition
+
+Consider the two-qubit Hamiltonian
 
 ```math
-H=0.8(X\otimes X)+0.6(Z\otimes I)-0.3(I\otimes Z).
+H=
+0.8(X\otimes X)
++0.6(Z\otimes I)
+-0.3(I\otimes Z).
 ```
 
-The local $Z$ terms commute with each other, but each fails to commute with the $XX$ interaction. Unlike the commuting example in V03, multiplying one evolution per term does not yield the exact result in general.
+Define
 
-In our Pauli label convention, the rightmost symbol acts on qubit 0, as in Qiskit. Thus `ZI` acts on qubit 1, and `IZ` on qubit 0.
+```math
+H_1=0.8(X\otimes X),
+```
 
-![Elementary two-qubit first-order slice](diagrams/two_qubit_slice.svg)
+```math
+H_2=0.6(Z\otimes I),
+```
 
-The interaction rotation is implemented via Hadamard basis changes, a CNOT parity computation, a Z rotation and a second CNOT to uncompute parity. Local fields require only a single Z rotation. All are elementary gates from V03.
+```math
+H_3=-0.3(I\otimes Z).
+```
+
+The XX term describes an interaction between the two
+qubits, while the Z terms describe local fields.
+
+```mermaid
+graph LR
+    Q1(("Qubit 1"))
+    Q0(("Qubit 0"))
+    Z1["Local field: +0.6 Z"] --> Q1
+    Z0["Local field: -0.3 Z"] --> Q0
+    Q1 ---|"XX interaction: 0.8"| Q0
+```
+
+We use Qiskit's Pauli label convention: the rightmost
+symbol acts on qubit 0.
+
+---
+
+### 8.2. Commutation relationships
+
+The local fields act on different qubits, so
+
+```math
+[H_2,H_3]=0.
+```
+
+However, since
+
+```math
+[X,Z]=-2iY,
+```
+
+we obtain
+
+```math
+\begin{aligned}
+[H_1,H_2]
+&=0.48[X\otimes X,Z\otimes I]\\
+&=-0.96i(Y\otimes X).
+\end{aligned}
+```
+
+Similarly,
+
+```math
+\begin{aligned}
+[H_1,H_3]
+&=-0.24[X\otimes X,I\otimes Z]\\
+&=0.48i(X\otimes Y).
+\end{aligned}
+```
+
+Every Pauli string is unitary and therefore has
+spectral norm one.
+
+Consequently,
+
+```math
+\|[H_1,H_2]\|_2=0.96,
+```
+
+```math
+\|[H_1,H_3]\|_2=0.48,
+```
+
+```math
+\|[H_2,H_3]\|_2=0.
+```
+
+The total commutator quantity is
+
+```math
+C_H=0.96+0.48=1.44.
+```
+
+Using the general first-order bound from Section 4,
+
+```math
+\boxed{
+\|U_1(t,r)-U(t)\|_2
+\leq
+\frac{0.72t^2}{r}.
+}
+```
+
+For example, with $t=1$ and $\epsilon=0.01$,
+72 first-order slices are sufficient.
+
+---
+
+### 8.3. Constructing elementary evolution operators
+
+For the interaction term,
+
+```math
+e^{-isH_1}
+=
+e^{-i0.8s(X\otimes X)}.
+```
+
+Recall from V03 that
+
+```math
+HZH=X,
+```
+
+where $H$ here denotes the Hadamard gate.
+
+Therefore,
+
+```math
+X\otimes X
+=
+(H\otimes H)(Z\otimes Z)(H\otimes H).
+```
+
+Using the similarity transformation identity,
+
+```math
+\begin{aligned}
+e^{-isH_1}
+={}&(H\otimes H)\\
+&\times e^{-i0.8s(Z\otimes Z)}\\
+&\times(H\otimes H).
+\end{aligned}
+```
+
+The middle ZZ evolution is implemented using
+the parity construction from V03:
+
+```math
+e^{-i0.8s(Z\otimes Z)}
+=
+C(I\otimes R_Z(1.6s))C.
+```
+
+In this expression, the first tensor factor is
+the control and the second is the target.
+
+The XX evolution circuit is therefore
+
+```text
+control: ──[ H ]────●──────────────────●────[ H ]──
+                    │                  │
+target:  ──[ H ]────⊕──[ RZ(1.6s) ]────⊕────[ H ]──
+```
+
+For the two local terms,
+
+```math
+e^{-isH_2}=R_Z(1.2s)\otimes I,
+```
+
+```math
+e^{-isH_3}=I\otimes R_Z(-0.6s).
+```
+
+Notice that the negative Hamiltonian coefficient
+produces a negative rotation angle.
+
+---
+
+### 8.4. Grouping commuting Hamiltonian terms
+
+Since $H_2$ and $H_3$ commute, define
+
+```math
+A=H_1,
+\qquad
+B=H_2+H_3.
+```
+
+Then
+
+```math
+H=A+B.
+```
+
+The evolution generated by $B$ can be implemented exactly:
+
+```math
+e^{-isB}
+=
+e^{-isH_3}e^{-isH_2}.
+```
+
+No approximation is introduced by this grouping.
+
+The first-order splitting becomes
+
+```math
+S_1(\delta)
+=
+e^{-i\delta B}e^{-i\delta A}.
+```
+
+The second-order splitting becomes
+
+```math
+S_2(\delta)
+=
+e^{-i\delta A/2}
+e^{-i\delta B}
+e^{-i\delta A/2}.
+```
+
+```text
+First-order slice:
+
+──[ XX(δ) ]──[ Local fields(δ) ]──
+
+
+Second-order slice:
+
+──[ XX(δ/2) ]──[ Local fields(δ) ]──[ XX(δ/2) ]──
+```
+
+For this grouped Hamiltonian, direct calculation gives
+
+```math
+\|[A,[A,B]]\|_2=2.304,
+```
+
+```math
+\|[B,[A,B]]\|_2=2.592.
+```
+
+Therefore, the second-order error constant is
+
+```math
+\begin{aligned}
+K_2
+&=\frac{2.304}{24}+\frac{2.592}{12}\\
+&=0.312.
+\end{aligned}
+```
+
+Using the rigorous second-order bound,
+
+```math
+\boxed{
+\|U_2(t,r)-U(t)\|_2
+\leq
+\frac{0.312|t|^3}{r^2}.
+}
+```
+
+For $t=1$ and $\epsilon=0.01$, we require
+
+```math
+r\geq\sqrt{\frac{0.312}{0.01}}
+\approx5.586.
+```
+
+Thus, only six second-order slices are sufficient,
+compared with 72 first-order slices under the
+respective theoretical error bounds.
+
+---
+
+### 8.5. Qiskit implementation
+
+```python
+from qiskit import QuantumCircuit
+
+t = 1.0
+r = 6
+delta = t / r
+
+qc = QuantumCircuit(2)
+
+
+def evolve_A(qc, s):
+    """A = 0.8 XX."""
+
+    qc.h(0)
+    qc.h(1)
+
+    qc.cx(0, 1)
+    qc.rz(1.6 * s, 1)
+    qc.cx(0, 1)
+
+    qc.h(0)
+    qc.h(1)
+
+
+def evolve_B(qc, s):
+    """B = 0.6 ZI - 0.3 IZ."""
+
+    qc.rz(1.2 * s, 1)
+    qc.rz(-0.6 * s, 0)
+
+
+def first_order(qc, s):
+    evolve_A(qc, s)
+    evolve_B(qc, s)
+
+
+def second_order(qc, s):
+    evolve_A(qc, s / 2)
+    evolve_B(qc, s)
+    evolve_A(qc, s / 2)
+
+
+def fourth_order(qc, s):
+
+    p = 1 / (4 - 4 ** (1 / 3))
+    q = 1 - 4 * p
+
+    for coefficient in [p, p, q, p, p]:
+        second_order(qc, coefficient * s)
+
+
+for _ in range(r):
+    second_order(qc, delta)
+
+print(qc.draw())
+```
+
+The fourth-order implementation simply reuses the
+second-order method with different time coefficients.
+
+No new elementary gate construction is required.
+
+---
+
+### 8.6. Numerical validation
+
+The following example compares the actual operator
+errors of all three methods.
+
+```python
+import numpy as np
+from scipy.linalg import expm
+from qiskit.quantum_info import Operator
+
+I = np.eye(2)
+
+X = np.array([
+    [0, 1],
+    [1, 0]
+], dtype=complex)
+
+Z = np.array([
+    [1, 0],
+    [0, -1]
+], dtype=complex)
+
+A = 0.8 * np.kron(X, X)
+
+B = (
+    0.6 * np.kron(Z, I)
+    - 0.3 * np.kron(I, Z)
+)
+
+H = A + B
+
+U = expm(-1j * t * H)
+
+
+def commutator(M, N):
+    return M @ N - N @ M
+
+
+# Verify the second-order error constant
+C = commutator(A, B)
+
+K2 = (
+    np.linalg.norm(commutator(A, C), ord=2) / 24
+    + np.linalg.norm(commutator(B, C), ord=2) / 12
+)
+
+print("Second-order constant:", K2)
+
+methods = [
+    first_order,
+    second_order,
+    fourth_order
+]
+
+for r in [1, 2, 4, 6, 8, 16, 32]:
+
+    delta = t / r
+
+    for method in methods:
+
+        circuit = QuantumCircuit(2)
+
+        for _ in range(r):
+            method(circuit, delta)
+
+        U_approx = Operator(circuit).data
+
+        error = np.linalg.norm(
+            U_approx - U,
+            ord=2
+        )
+
+        print(
+            f"{method.__name__:14s} "
+            f"r={r:3d} "
+            f"error={error:.6e} "
+            f"gates={circuit.size()}"
+        )
+
+        if method == second_order:
+            bound = K2 * abs(t)**3 / r**2
+            assert error <= bound + 1e-12
+```
+
+The matrix construction is used only for classical
+validation of these small circuits.
+
+The quantum circuit itself does not require explicit
+construction or exponentiation of the full Hamiltonian
+matrix.
+
+### 8.7. Summary
+
+The different product formulas use the same elementary
+Hamiltonian evolution operators.
+
+What changes is their ordering, duration and repetition.
+
+```mermaid
+flowchart TD
+    A["Elementary Hamiltonian evolutions — V03"]
+    A --> B["Lie–Trotter: asymmetric composition"]
+    A --> C["Strang: symmetric composition"]
+    C --> D["Suzuki: recursive symmetric composition"]
+    B --> E["First-order convergence"]
+    C --> F["Second-order convergence"]
+    D --> G["Fourth- and higher-order convergence"]
+```
+
+The central idea is that carefully selected compositions
+cancel successive approximation error terms without
+requiring more complicated elementary operators.
 
 ## 9. Python and Qiskit implementation
 
@@ -2769,11 +4205,11 @@ The numerical tests verify the commutator sign, execution order, leading Taylor 
 
 **Validation status:** 22 numerical tests passed during preparation. Qiskit was not installed in that environment, so its test module was skipped; the 13 Qiskit cases require local verification.
 
-## 13. Limitations and interview questions
+## 13. Limitations and questions
 
 Product formulas are most natural when elementary exponentials are cheap to implement and the Hamiltonian has favourable commutator structure. They can require many gates for long evolution times, high precision, or large noncommuting terms. They do not automatically provide an efficient construction for an arbitrary dense matrix or nonunitary evolution.
 
-Questions to answer without notes:
+Questions to answer:
 
 1. Why does the exponential of a sum generally not equal the product of exponentials?
 2. Derive the leading commutator error and explain its sign convention.
