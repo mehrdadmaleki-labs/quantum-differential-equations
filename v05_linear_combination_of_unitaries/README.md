@@ -85,6 +85,57 @@ where $u,v\in\mathbb C^2$. The vectors $u$ and $v$ do not need to be separately 
 
 A controlled unitary can operate differently on these two branches. A further ancilla rotation can make the branches interfere. This is the mechanism of LCU.
 
+### 1.4. Discover the construction rather than assume it
+
+Start with two arbitrary positive coefficients $c_0,c_1$. We seek a circuit whose successful branch is proportional to $(c_0U_0+c_1U_1)\psi$. Introduce an ancilla and an initially unknown normalized vector
+
+```math
+|\chi\rangle=p|0\rangle+q|1\rangle,\qquad |p|^2+|q|^2=1.
+```
+
+Conditionally applying the two unitaries produces
+
+```math
+|\Phi\rangle=p|0\rangle U_0|\psi\rangle+q|1\rangle U_1|\psi\rangle.
+```
+
+The labels prevent these two terms from adding on the system alone. How do we erase the labels coherently? Project the ancilla onto its original prepared direction $|\chi\rangle$. Since $\langle\chi|=\bar p\langle0|+\bar q\langle1|$, orthogonality gives
+
+```math
+\begin{aligned}
+(\langle\chi|\otimes I)|\Phi\rangle
+&=p\bar p U_0|\psi\rangle+q\bar q U_1|\psi\rangle\\
+&=|p|^2U_0|\psi\rangle+|q|^2U_1|\psi\rangle.
+\end{aligned}
+```
+
+Match coefficients to the target divided by an unknown positive constant $\alpha$:
+
+```math
+|p|^2=c_0/\alpha,\quad |q|^2=c_1/\alpha.
+```
+
+The normalization constraint forces $1=(c_0+c_1)/\alpha$. Hence
+
+```math
+\boxed{\alpha=c_0+c_1,\qquad p=\sqrt{c_0/\alpha},\qquad q=\sqrt{c_1/\alpha}.}
+```
+
+We choose real nonnegative amplitudes; other phases could be used, but cancel in this matched preparation/projection. This derivation explains why the coefficient sum and square roots occur. We did not assume either formula.
+
+How do we project onto $|\chi\rangle$ using a computational-basis measurement? Choose a unitary $P$ with $P|0\rangle=|\chi\rangle$. Then $\langle\chi|=\langle0|P^\dagger$. Applying $P^\dagger$ before measuring the ancilla implements exactly the desired projection onto $|\chi\rangle$. Thus the entire circuit follows from the target equation:
+
+```mermaid
+flowchart TD
+  A[Want a weighted sum of operations] --> B[Label each unitary with an orthogonal ancilla state]
+  B --> C[Project the label onto its prepared direction]
+  C --> D[Coefficients become squared amplitudes]
+  D --> E[Normalization fixes alpha and square roots]
+  E --> F[Implement projection with inverse preparation and measurement]
+```
+
+In Sections 2–5 we now turn this discovery into explicit matrices and a circuit.
+
 ---
 
 ## 2. Start with a two-term example
@@ -191,6 +242,26 @@ P^\dagger=\begin{pmatrix}p&q\\-q&p\end{pmatrix}.
 ```
 
 We have $P^\dagger P=I$ since $p^2+q^2=1$. Numerically, $p\approx0.836660$, $q\approx0.547723$, and $\theta\approx1.159279$ radians.
+
+### 3.2.1. Derive the rotation from orthogonality
+
+The first column of $P$ must be $(p,q)^T$. Instead of assuming a rotation formula, write its second column as $(u,v)^T$. For a real orthogonal matrix we need
+
+```math
+pu+qv=0,\qquad u^2+v^2=1.
+```
+
+The vector $(-q,p)^T$ is perpendicular to $(p,q)^T$ and has unit norm. Choosing this direction gives determinant $p^2+q^2=1$, so $P$ is a rotation. To see why the rotation gate has a half angle, use $Y^2=I$ to separate the exponential series:
+
+```math
+\begin{aligned}
+R_Y(\theta)&=e^{-i\theta Y/2}\\
+&=I\cos(\theta/2)-iY\sin(\theta/2)\\
+&=\begin{pmatrix}\cos(\theta/2)&-\sin(\theta/2)\\\sin(\theta/2)&\cos(\theta/2)\end{pmatrix}.
+\end{aligned}
+```
+
+Matching the first column now gives $\theta=2\operatorname{atan2}(q,p)$, including the endpoint cases where one coefficient is zero.
 
 ### 3.3. Apply PREPARE only to the ancilla
 
@@ -439,6 +510,39 @@ The system amplitudes are approximately $(0.393919,0.919145)^T$. The input has b
 
 Postselection means retaining the trials with the desired ancilla outcome. We cannot simply discard the ancilla without conditioning: doing so generally gives a mixed system state. If the probability is $p_{\mathrm{success}}$, repeated independent attempts with freshly prepared input states require $1/p_{\mathrm{success}}$ trials on average. For this example the average is approximately $1.724$.
 
+### 5.5. Why a random choice of gates is not LCU
+
+For the input $|0\rangle$, immediately after SELECT we have $p|01\rangle+q|10\rangle$. If we measured the label at this point, we would obtain $|1\rangle$ with probability $0.7$ or $|0\rangle$ with probability $0.3$. Ignoring the result produces the system density matrix
+
+```math
+\rho_{\mathrm{mix}}=0.7|1\rangle\langle1|+0.3|0\rangle\langle0|=\begin{pmatrix}0.3&0\\0&0.7\end{pmatrix}.
+```
+
+Instead, UNPREPARE followed by successful postselection gives the pure state
+
+```math
+|\phi\rangle=\frac{0.3|0\rangle+0.7|1\rangle}{\sqrt{0.58}}.
+```
+
+Its density matrix is
+
+```math
+\rho_{\mathrm{LCU}}=|\phi\rangle\langle\phi|=\frac1{0.58}\begin{pmatrix}0.09&0.21\\0.21&0.49\end{pmatrix}.
+```
+
+The off-diagonal entries are the coherence between the two output components. For instance, measuring $X$ gives expectation zero for the mixture, but $0.42/0.58$ for the LCU state (use $\operatorname{tr}(X\rho)$). The two procedures are experimentally distinguishable. This is why the label must remain coherent until UNPREPARE.
+
+### 5.6. A second example where the input matters
+
+The X/Z example has the special property $A^\dagger A=0.58I$. Do not infer that every LCU has state-independent success. Take $A=(I+Z)/2$ and $P$ equal to the Hadamard gate. Its SELECT is controlled-Z, since label zero selects $I$. Compute
+
+```math
+W=\frac12\begin{pmatrix}I&I\\I&-I\end{pmatrix}\begin{pmatrix}I&0\\0&Z\end{pmatrix}\begin{pmatrix}I&I\\I&-I\end{pmatrix}
+=\frac12\begin{pmatrix}I+Z&I-Z\\I-Z&I+Z\end{pmatrix}.
+```
+
+For $\psi=u|0\rangle+v|1\rangle$, the output becomes $u|00\rangle+v|11\rangle$. Success probability is $|u|^2$; if $u\ne0$, the normalized output is $|0\rangle$ up to a global phase. If $u=0$, success is impossible. The circuit remains unitary on the joint space even though $A$ annihilates $|1\rangle$.
+
 ---
 ## 6. General LCU construction
 
@@ -552,6 +656,34 @@ P_{\mathrm{HH}}=\begin{pmatrix}\sqrt{0.7}&\sqrt{0.3}\\\sqrt{0.3}&-\sqrt{0.7}\end
 
 Compare this with $R_Y(\theta)$ in Section 3: both have the same first column, but different second columns. Hence their complete LCU matrices can differ in the other blocks, while the desired upper-left block is identical. In particular, the bad-branch amplitudes in Section 5 have the opposite sign for this Householder choice. This is expected, not a bug.
 
+### 6.3.1. Derive the Householder formula geometrically
+
+Let $v=e_0-p$. Every real vector $x$ decomposes uniquely as $x=x_\parallel+x_\perp$, where $x_\parallel$ is parallel to $v$ and $v^Tx_\perp=0$. Writing $x_\parallel=\beta v$, the perpendicularity condition gives
+
+```math
+v^T(x-\beta v)=0\quad\Longrightarrow\quad\beta=\frac{v^Tx}{v^Tv}.
+```
+
+Reflection across the hyperplane perpendicular to $v$ reverses the parallel component and preserves the perpendicular one. Thus
+
+```math
+Px=x_\perp-x_\parallel=x-2x_\parallel=x-2v\frac{v^Tx}{v^Tv}.
+```
+
+Since this holds for every $x$, $P=I-2vv^T/(v^Tv)$. Why choose this particular $v$? The displacement between the two unit vectors is exactly along $v$, and their midpoint lies in the reflection hyperplane:
+
+```math
+v^T(e_0+p)=(e_0-p)^T(e_0+p)=1-\|p\|^2=0.
+```
+
+So the reflection exchanges $e_0$ and $p$. Also, the source computes $v_0$ as
+
+```math
+1-p_0=\frac{1-p_0^2}{1+p_0}=\frac{\sum_{j=1}^{M-1}p_j^2}{1+p_0}.
+```
+
+This is algebraically identical but avoids subtracting two nearly equal floating-point numbers when $p_0$ is near one. The remaining components of $v$ are $-p_j$.
+
 ### 6.4. SELECT for general labels
 
 Define
@@ -635,6 +767,61 @@ J^\dagger WJ=A/\alpha.
 
 This is exactly the block-encoding relation we will formalize in V06.
 
+### 6.5.1. Where does the encoded block come from?
+
+In the ordered joint basis, $J$ is the rectangular matrix
+
+```math
+J=\begin{pmatrix}I_d\\0\\\vdots\\0\end{pmatrix}\in\mathbb C^{Md\times d},\qquad J^\dagger=\begin{pmatrix}I_d&0&\cdots&0\end{pmatrix}.
+```
+
+Hence $J^\dagger J=I_d$, but $JJ^\dagger$ is a projection, not the identity on the joint space unless $M=1$. For a block matrix $W=(W_{jk})_{j,k=0}^{M-1}$,
+
+```math
+WJ=\begin{pmatrix}W_{00}\\W_{10}\\\vdots\\W_{M-1,0}\end{pmatrix},\qquad J^\dagger WJ=W_{00}.
+```
+
+The right multiplication inserts an ancilla-zero input; the left multiplication selects its zero-ancilla output. This explains the block rather than merely naming it. In fact, for any pair of labels $\ell,k$, block multiplication gives
+
+```math
+W_{\ell k}=\sum_{j=0}^{M-1}\overline{P_{j\ell}}P_{jk}V_j.
+```
+
+Setting $\ell=k=0$ yields $W_{00}=\sum_j |P_{j0}|^2 V_j=A/\alpha$. The other blocks depend on the arbitrary orthonormal completion of $P$.
+
+### 6.5.2. Work through three terms including complex coefficients
+
+Return to $A=2X-3Z+iY$, with $\alpha=6$. Since $iY=\begin{pmatrix}0&1\\-1&0\end{pmatrix}$, direct addition gives
+
+```math
+A=\begin{pmatrix}-3&3\\1&3\end{pmatrix}.
+```
+
+Prepare two label qubits with amplitudes $\sqrt{1/3},\sqrt{1/2},\sqrt{1/6},0$. For input $|0\rangle$, SELECT gives
+
+```math
+|\Phi\rangle=\sqrt{1/3}|00\rangle|1\rangle-\sqrt{1/2}|01\rangle|0\rangle-\sqrt{1/6}|10\rangle|1\rangle.
+```
+
+Project the label onto the prepared direction (equivalently apply UNPREPARE and extract zero):
+
+```math
+|g\rangle=\frac13|1\rangle-\frac12|0\rangle-\frac16|1\rangle=-\frac12|0\rangle+\frac16|1\rangle=\frac{A|0\rangle}{6}.
+```
+
+Its squared norm is $1/4+1/36=5/18$, and its normalized state is $(-3|0\rangle+|1\rangle)/\sqrt{10}$. The sign of $iY|0\rangle=-|1\rangle$ matters: it partially cancels the X contribution.
+
+```python
+import numpy as np
+from main import X, Y, Z, lcu_unitary, postselect
+terms = [(2, X), (-3, Z), (1j, Y)]
+alpha, W = lcu_unitary(terms)
+p, out, _ = postselect(terms, [1, 0])
+np.testing.assert_allclose(alpha * W[:2, :2], [[-3, 3], [1, 3]], atol=1e-12)
+np.testing.assert_allclose(p, 5/18)
+np.testing.assert_allclose(out, np.array([-3, 1])/np.sqrt(10))
+```
+
 ### 6.6. General success probability
 
 The full output decomposes into orthogonal good and bad subspaces:
@@ -658,6 +845,23 @@ If success is possible, the conditional system state is
 ```
 
 If $A\psi=0$, there is no successful output state. Unlike the two-term X/Z example, success generally depends on the input. In particular, a small singular value of $A$ can cause very small success probability on the corresponding right singular vector. The normalization factor and success probability carry information about the norm lost when the state is normalized.
+
+### 6.7. Derive the success probability from the singular values
+
+Let $A=L\Sigma V^\dagger$ be an SVD and $v_j$ be the columns of $V$. Expand the normalized input as $\psi=\sum_j b_jv_j$, where $\sum_j |b_j|^2=1$. Since the left singular vectors $\ell_j$ are orthonormal,
+
+```math
+A\psi=\sum_j b_j\sigma_j\ell_j,\qquad \|A\psi\|^2=\sum_j |b_j|^2\sigma_j^2.
+```
+
+Consequently,
+
+```math
+p_{\mathrm{success}}=\sum_j |b_j|^2\frac{\sigma_j^2}{\alpha^2},\qquad
+\frac{\sigma_{\min}^2}{\alpha^2}\leq p_{\mathrm{success}}\leq\frac{\sigma_{\max}^2}{\alpha^2}.
+```
+
+The extrema are attained on corresponding right singular vectors. A singular operator has a zero-success input, whereas an invertible matrix has a positive worst-case success probability. This is one reason conditioning matters for quantum linear solvers in V07.
 
 ---
 
@@ -766,6 +970,20 @@ T_K(t)=I+\sum_{k=1}^K\sum_{j_1,\ldots,j_k}
 
 This is precisely the general LCU form of Section 6. The coefficient phases are absorbed into the selected unitaries.
 
+### 8.2.1. Prove the expansion for arbitrary powers
+
+For $k=1$ the claimed expression is just the definition of $H$. Assume the expression holds for $k$. Multiply on the right by $H$ and distribute:
+
+```math
+\begin{aligned}
+H^{k+1}&=H^kH\\
+&=\left(\sum_{j_1,\ldots,j_k}h_{j_1}\cdots h_{j_k}U_{j_1}\cdots U_{j_k}\right)\left(\sum_{j_{k+1}}h_{j_{k+1}}U_{j_{k+1}}\right)\\
+&=\sum_{j_1,\ldots,j_{k+1}}\left(\prod_{\ell=1}^{k+1}h_{j_\ell}\right)U_{j_1}\cdots U_{j_{k+1}}.
+\end{aligned}
+```
+
+No matrices were reordered. This proves the formula by induction. With $m$ choices for each index there are $m^k$ ordered words, including repeated indices. In the source `product(range(m), repeat=k)` enumerates exactly these words. For the word $(0,1)$, the matrix product is $U_0U_1$, so the rightmost gate acts first in a circuit.
+
 ### 8.3. Work through all seven terms of a Taylor polynomial
 
 Take $H=0.7X+0.4Z$, $t=0.2$ and $K=2$. This gives one constant term, two first-order terms and four second-order terms:
@@ -793,6 +1011,38 @@ However, `taylor_terms()` retains all seven terms. This demonstrates the general
 ```
 
 It requires three label qubits, with the eighth index padded by a zero weight. For this one-qubit example, the joint unitary has dimension $8\cdot2=16$.
+
+### 8.3.1. Complete the numerical example through postselection
+
+For this Taylor polynomial the actual target matrix is
+
+```math
+T_2=\begin{pmatrix}0.987-0.08i&-0.14i\\-0.14i&0.987+0.08i\end{pmatrix}.
+```
+
+The LCU circuit encodes $T_2/1.2442$. To construct it, the first seven ancilla probabilities are the absolute coefficients divided by $1.2442$, and the selected unitaries are $I,-iX,-iZ,-XX,-XZ,-ZX,-ZZ$ in the table order. An eighth label is padded with weight zero. For input $|0\rangle$ the successful branch is
+
+```math
+|g\rangle=\frac{(0.987-0.08i)|0\rangle-0.14i|1\rangle}{1.2442}.
+```
+
+The success probability and conditional state are obtained by applying the Born rule, not by assuming that a Taylor polynomial is unitary:
+
+```math
+p=\frac{0.987^2+0.08^2+0.14^2}{1.2442^2},\qquad
+|\phi\rangle=\frac{(0.987-0.08i)|0\rangle-0.14i|1\rangle}{\sqrt{0.987^2+0.08^2+0.14^2}}.
+```
+
+```python
+import numpy as np
+from main import X, Z, taylor_terms, postselect
+expanded = taylor_terms([(0.7, X), (0.4, Z)], 0.2, 2)
+p, out, _ = postselect(expanded, [1, 0])
+expected = np.array([0.987-0.08j, -0.14j])
+np.testing.assert_allclose(p, np.vdot(expected, expected).real / 1.2442**2)
+np.testing.assert_allclose(out, expected / np.linalg.norm(expected))
+print(p, out)
+```
 
 ### 8.4. Derive the general normalization
 
@@ -872,6 +1122,22 @@ If $\|T_K(t)-U(t)\|_2\leq\epsilon\lt1$, then for normalized $\psi$,
 Consequently, the success probability is close to $1/\alpha_K^2$ when the Taylor error is small. A large normalization can therefore make the circuit expensive despite an excellent polynomial approximation.
 
 A practical approach divides time into $r$ segments of duration $\tau=t/r$, controlling both the local polynomial error and normalization. For example, choosing $|\tau|\lambda\leq\log2$ ensures $\alpha_K\leq2$. But the segment circuit still has to be implemented with suitably controlled error; postselecting every segment can be expensive. The next section explains the amplification primitive used in more advanced Taylor algorithms.
+
+### 8.7. Derive a sufficient Taylor degree for each segment
+
+Let $\lambda=\sum_j|h_j|$, assume $t\geq0$, and choose $r=\max(1,\lceil t\lambda/\log2\rceil)$ so that $z=t\lambda/r\leq\log2$. This gives the bound $\alpha_K\leq e^z\leq2$. With segment duration $\tau=t/r$, the Taylor bound from Section 8.5 guarantees a segment error at most
+
+```math
+\eta_K=e^z\frac{z^{K+1}}{(K+1)!}.
+```
+
+We cannot directly reuse the unitary telescoping bound for powers of $T_K$, because $T_K$ need not be unitary. If $\|T_K-U(\tau)\|\leq\eta_K$, then $\|T_K\|\leq1+\eta_K$. The same noncommutative telescoping identity as in V04 gives
+
+```math
+\|T_K^r-U(\tau)^r\|\leq\eta_K\sum_{j=0}^{r-1}(1+\eta_K)^j=(1+\eta_K)^r-1.
+```
+
+The inequality $(1+\eta_K)^r\leq e^{r\eta_K}$ follows from $1+x\leq e^x$. Therefore it suffices to select $K$ so that $\eta_K\leq\log(1+\epsilon)/r$ to make the unamplified polynomial product error at most $\epsilon$. This is a mathematical approximation guarantee, not a guarantee of efficient postselection. Section 9 explains how the actual unitary implementation can be amplified.
 
 ---
 ## 9. Oblivious amplitude amplification (OAA)
@@ -993,6 +1259,32 @@ For $\theta=\pi/6$, it becomes $\sin(\pi/2)=1$. This is the scalar analogue of t
 
 ![OAA polynomial](diagrams/oaa_polynomial.svg)
 
+### 9.5.1. Derive the geometric rotation explicitly
+
+For an input $|s\rangle=J|\psi\rangle$, write $W|s\rangle=\sin\theta|g\rangle+\cos\theta|b\rangle$ for normalized good and bad directions. In the exact case $B=U/2$, $\sin\theta=1/2$ for every input. The good-space projector restricted to this plane is $\operatorname{diag}(1,0)$. Moreover,
+
+```math
+W\Pi W^\dagger|g\rangle=\sin\theta W|s\rangle,\qquad W\Pi W^\dagger|b\rangle=\cos\theta W|s\rangle.
+```
+
+For the first equality, $|g\rangle=JU|\psi\rangle$, so $J^\dagger W^\dagger|g\rangle=B^\dagger U|\psi\rangle=|\psi\rangle/2$. The second follows by applying $W\Pi W^\dagger$ to $W|s\rangle$. Thus $W\Pi W^\dagger$ restricted to the plane projects onto the vector $(\sin\theta,\cos\theta)^T$. The amplification operator following the initial $W$ is $-WRW^\dagger R$. In the ordered basis $(g,b)$,
+
+```math
+\begin{aligned}
+R&=\begin{pmatrix}-1&0\\0&1\end{pmatrix},\\
+-WRW^\dagger R&=-\left[I-2\begin{pmatrix}\sin^2\theta&\sin\theta\cos\theta\\\sin\theta\cos\theta&\cos^2\theta\end{pmatrix}\right]R\\
+&=\begin{pmatrix}\cos(2\theta)&\sin(2\theta)\\-\sin(2\theta)&\cos(2\theta)\end{pmatrix}.
+\end{aligned}
+```
+
+Multiplying this rotation by the initial amplitude vector gives
+
+```math
+\begin{pmatrix}\cos(2\theta)&\sin(2\theta)\\-\sin(2\theta)&\cos(2\theta)\end{pmatrix}\begin{pmatrix}\sin\theta\\\cos\theta\end{pmatrix}=\begin{pmatrix}\sin(3\theta)\\\cos(3\theta)\end{pmatrix}.
+```
+
+For $\theta=\pi/6$ the output vector is $(1,0)^T$. The algebraic and geometric arguments therefore describe the same transformation, not two different algorithms.
+
 ### 9.6. Why this is not a general deterministic nonunitary algorithm
 
 For a general singular value decomposition $B=L\Sigma V^\dagger$,
@@ -1010,6 +1302,71 @@ B'=L(3\Sigma-4\Sigma^3)V^\dagger.
 The transformation acts on each singular value by $f(\sigma)=3\sigma-4\sigma^3$. Different singular values change differently. Thus it generally changes the relative amplitudes of the desired output. It does not merely multiply an arbitrary nonunitary $A$ by a constant. For example, a singular value of $0.2$ becomes $0.568$, whereas a singular value of $0.5$ becomes $1$.
 
 This explains why OAA can implement an exact unitary in the special case above, but cannot deterministically apply every nonunitary operator. For approximate unitary Taylor segments, normalization and approximation errors must both be controlled. The current source implements the exact OAA algebra, not the complete robust segmented Taylor algorithm. We will return to polynomial transformations of singular values in V09 (QSVT).
+
+### 9.7. Connect Taylor segments and OAA: why normalization two?
+
+The polynomial $f(x)=3x-4x^3$ maps $1/2$ to $1$, not every $1/\alpha$ to one. Suppose the Taylor LCU has $\alpha_K\leq2$. Append the two cancelling terms
+
+```math
+\frac{2-\alpha_K}{2}I+\frac{2-\alpha_K}{2}(-I)=0.
+```
+
+They change no target matrix but increase the coefficient sum to exactly two. This yields a new unitary $W$ with encoded block $B=T_K/2$. A zero-weight pair can simply be omitted.
+
+Substitute into the amplified-block formula:
+
+```math
+F=3B-4BB^\dagger B=\frac32 T_K-\frac12 T_K T_K^\dagger T_K.
+```
+
+If $T_K=U$ exactly, then $F=U$. Otherwise let $T=T_K$, $\eta=\|T-U\|$ and $\|T\|\leq1+\eta$. Subtract the exact identity and expand the product difference without commuting matrices:
+
+```math
+TT^\dagger T-UU^\dagger U=(T-U)T^\dagger T+U(T^\dagger-U^\dagger)T+UU^\dagger(T-U).
+```
+
+Taking norms and using $\|U\|=1$ gives
+
+```math
+\|TT^\dagger T-U\|\leq\eta[(1+\eta)^2+(1+\eta)+1].
+```
+
+Therefore a simple (not optimal) explicit bound is
+
+```math
+\boxed{\|F-U\|\leq\eta(3+\tfrac32\eta+\tfrac12\eta^2).}
+```
+
+This also bounds leakage: $F$ is a compression of a unitary, hence a contraction. If $d_F$ denotes the right-hand side and $d_F\leq1$, the good amplitude norm is at least $1-d_F$, so the bad-branch squared norm is at most $1-(1-d_F)^2\leq2d_F$. This does **not** make approximate amplification exactly deterministic.
+
+### 9.8. Numerical bridge: use the existing source to test amplification
+
+```python
+import numpy as np
+from scipy.linalg import expm
+from main import I, X, Z, taylor_terms, target_matrix, lcu_unitary, oblivious_step
+terms = [(0.7, X), (0.4, Z)]
+expanded = taylor_terms(terms, 0.2, 2)
+T = target_matrix(expanded)
+U = expm(-0.2j * target_matrix(terms))
+alpha = sum(abs(c) for c, _ in expanded)
+# Pad the coefficient sum to two without changing T.
+extra = (2-alpha)/2
+padded = expanded + [(extra, I), (-extra, I)]
+alpha, W = lcu_unitary(padded)
+np.testing.assert_allclose(alpha, 2)
+np.testing.assert_allclose(W[:2, :2], T/2, atol=1e-12)
+W_amp = oblivious_step(W, 2)
+F = W_amp[:2, :2]
+np.testing.assert_allclose(F, 1.5*T - 0.5*T@T.conj().T@T, atol=1e-12)
+eta = np.linalg.norm(T-U, 2)
+bound = eta*(3+1.5*eta+0.5*eta**2)
+assert np.linalg.norm(F-U, 2) <= bound + 1e-12
+print('Before amplification:', np.linalg.norm(T/2-U, 2))
+print('After amplification:', np.linalg.norm(F-U, 2))
+```
+
+This example validates one amplified segment with the existing functions. A full multisegment algorithm must additionally control leakage and its accumulation; simply applying the same joint unitary repeatedly to an ancilla that has leaked is not equivalent to multiplying its encoded blocks. Separate fresh ancillas would encode the product of those blocks, but the complete resource analysis is beyond this version. We therefore do not claim that the teaching code implements the full robust Taylor simulation algorithm.
 
 ---
 
